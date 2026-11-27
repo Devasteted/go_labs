@@ -8,7 +8,7 @@
 
 package kata
 
-func Gcd(x, y int) int {
+func Gcd(x, y uint32) uint32 {
 	if y == 0 {
 		return x
 	}

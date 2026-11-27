@@ -13,7 +13,7 @@
 
 package kata
 
-func F(n int) int {
+func F(n uint32) uint32 {
 	if n == 0 {
 		return 1
 	}
@@ -22,7 +22,7 @@ func F(n int) int {
 
 }
 
-func M(n int) int {
+func M(n uint32) uint32 {
 	if n == 0 {
 		return 0
 	}
