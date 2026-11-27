@@ -267,7 +267,6 @@ go run lab4.go
 | [Greatest common divisor](https://www.codewars.com/kata/5500d54c2ebe0a8e8a0003fd) | Поиск наибольшего общего делителя двух чисел рекурсивным алгоритмом Евклида. | [lab5_1.go](LAB%205/lab5_1.go) |
 | [Reduce My Fraction](https://www.codewars.com/kata/576400f2f716ca816d001614) | Сокращение дроби: числитель и знаменатель делятся на их наибольший общий делитель. | [lab5_2.go](LAB%205/lab5_2.go) |
 | [Mutual Recursion](https://www.codewars.com/kata/53a1eac7e0afd3ad3300008b) | Вычисление последовательностей Хофштадтера с помощью взаимно рекурсивных функций `F` и `M`. | [lab5_3.go](LAB%205/lab5_3.go) |
-
 | [Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) | Рекурсивный поиск максимальной глубины бинарного дерева. | [lab5_4.go](LAB%205/lab5_4.go) |
 | [Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) | Зеркальное отражение бинарного дерева с помощью рекурсии. | [lab5_5.go](LAB%205/lab5_5.go) |
 | [Find if Path Exists in Graph](https://leetcode.com/problems/find-if-path-exists-in-graph/) | Поиск пути в неориентированном графе обходом в глубину. | [lab5_6.go](LAB%205/lab5_6.go) |
