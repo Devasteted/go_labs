@@ -6,29 +6,29 @@ import (
 	"math"
 )
 
-// Product represents a product and its unit price.
+// Product хранит название товара и его цену за единицу.
 type Product struct {
 	Name  string
 	Price float64
 }
 
-// String implements the fmt.Stringer interface for Product.
+// String реализует fmt.Stringer и выводит цену товара с двумя знаками после запятой.
 func (p Product) String() string {
 	return fmt.Sprintf("%s — %.2f руб.", p.Name, p.Price)
 }
 
-// OrderItem represents a product and its quantity.
+// OrderItem связывает товар с его количеством в заказе.
 type OrderItem struct {
 	Product  Product
 	Quantity int
 }
 
-// Order contains a list of order items.
+// Order хранит список позиций заказа.
 type Order struct {
 	Items []OrderItem
 }
 
-// Subtotal calculates the order price before applying modifiers.
+// Subtotal проверяет позиции и складывает их стоимость до применения модификаторов.
 func (o Order) Subtotal() (float64, error) {
 	total := 0.0
 
@@ -49,6 +49,7 @@ func (o Order) Subtotal() (float64, error) {
 
 		total += item.Product.Price * float64(item.Quantity)
 
+		// Даже при допустимых ценах умножение или сложение может дать бесконечность.
 		if !validPrice(total) {
 			return 0, fmt.Errorf("переполнение суммы заказа")
 		}
@@ -57,14 +58,14 @@ func (o Order) Subtotal() (float64, error) {
 	return total, nil
 }
 
-// Total calculates the final price using the specified modifier.
-// A nil modifier leaves the subtotal unchanged.
+// Total применяет модификатор к сумме заказа и проверяет результат.
 func (o Order) Total(modifier PriceModifier) (float64, error) {
 	total, err := o.Subtotal()
 	if err != nil {
 		return 0, err
 	}
 
+	// Если модификатор не задан, итог равен исходной сумме.
 	if modifier != nil {
 		total = modifier(total)
 	}
@@ -76,7 +77,7 @@ func (o Order) Total(modifier PriceModifier) (float64, error) {
 	return total, nil
 }
 
-// String implements the fmt.Stringer interface for Order.
+// String реализует fmt.Stringer и выводит число позиций и сумму до применения модификаторов.
 func (o Order) String() string {
 	total, err := o.Subtotal()
 	if err != nil {
@@ -90,16 +91,16 @@ func (o Order) String() string {
 	)
 }
 
-// PriceModifier represents a function that changes a price.
+// PriceModifier принимает текущую сумму и возвращает изменённую.
 type PriceModifier func(float64) float64
 
-// validPrice checks that a value is finite and nonnegative.
+// validPrice допускает только конечные неотрицательные значения.
 func validPrice(value float64) bool {
 	return !math.IsNaN(value) && !math.IsInf(value, 0) && value >= 0
 }
 
-// WithDiscount creates a price modifier that applies a percentage discount.
-// It panics if percent is not finite or is outside [0, 100].
+// WithDiscount создаёт функцию, которая уменьшает сумму на заданный процент.
+// Скидка должна быть конечным числом от 0 до 100, иначе возникает panic.
 func WithDiscount(percent float64) PriceModifier {
 	if !validPrice(percent) || percent > 100 {
 		panic("discount must be between 0 and 100")
@@ -110,8 +111,8 @@ func WithDiscount(percent float64) PriceModifier {
 	}
 }
 
-// WithTax creates a price modifier that applies a percentage tax.
-// It panics if rate is negative or not finite.
+// WithTax создаёт функцию, которая увеличивает сумму на заданный процент.
+// Ставка должна быть конечной и неотрицательной, иначе возникает panic.
 func WithTax(rate float64) PriceModifier {
 	if !validPrice(rate) {
 		panic("tax rate must be finite and nonnegative")
@@ -122,8 +123,8 @@ func WithTax(rate float64) PriceModifier {
 	}
 }
 
-// WithRounding creates a modifier that rounds to a given number of decimal places.
-// It panics if precision is outside [0, 6].
+// WithRounding создаёт функцию округления до заданного числа знаков после запятой.
+// Допустимая точность от 0 до 6 знаков, иначе возникает panic.
 func WithRounding(precision int) PriceModifier {
 	if precision < 0 || precision > 6 {
 		panic("precision must be between 0 and 6")
@@ -132,12 +133,13 @@ func WithRounding(precision int) PriceModifier {
 	factor := math.Pow10(precision)
 
 	return func(price float64) float64 {
+		// Сдвигаем запятую, округляем до целого и возвращаем исходный масштаб.
 		return math.Round(price*factor) / factor
 	}
 }
 
-// WithMinimumPrice creates a modifier that enforces a minimum price.
-// It panics if minPrice is negative or not finite.
+// WithMinimumPrice создаёт функцию, которая повышает сумму до минимума при необходимости.
+// Минимум должен быть конечным и неотрицательным, иначе возникает panic.
 func WithMinimumPrice(minPrice float64) PriceModifier {
 	if !validPrice(minPrice) {
 		panic("minimum price must be finite and nonnegative")
@@ -148,9 +150,10 @@ func WithMinimumPrice(minPrice float64) PriceModifier {
 	}
 }
 
-// CombineModifiers combines modifiers and applies them from left to right.
-// An empty chain returns the original price. Nil elements cause a panic.
+// CombineModifiers применяет функции по порядку, передавая результат каждой следующей.
+// Пустая цепочка возвращает исходную сумму. Модификатор nil вызывает panic.
 func CombineModifiers(modifiers ...PriceModifier) PriceModifier {
+	// Копируем срез, чтобы последующие изменения исходного списка не влияли на цепочку.
 	chain := append([]PriceModifier(nil), modifiers...)
 
 	for _, modifier := range chain {
@@ -197,7 +200,7 @@ func main() {
 	fmt.Println(order)
 	fmt.Println()
 
-	// Create a chain of price modifiers.
+	// Применяем скидку, налог, минимальную цену и округление в этом порядке.
 	chain := CombineModifiers(
 		WithDiscount(10),
 		WithTax(20),
@@ -218,7 +221,7 @@ func main() {
 	fmt.Printf("Итоговая сумма: %.2f руб.\n", total)
 	fmt.Println()
 
-	// Demonstrate that modifier order affects the result.
+	// На одной цене сравниваем результаты двух порядков применения функций.
 	first := CombineModifiers(
 		WithDiscount(50),
 		WithMinimumPrice(80),
@@ -234,9 +237,9 @@ func main() {
 	fmt.Printf("Сначала минимум, затем скидка: %.2f руб.\n", second(100))
 	fmt.Println()
 
-	// The anonymous function captures the bonus variable.
 	bonus := 30.0
 
+	// Замыкание захватывает переменную bonus и при каждом вызове берёт её текущее значение.
 	withBonus := PriceModifier(func(price float64) float64 {
 		if price < bonus {
 			return 0
@@ -253,7 +256,7 @@ func main() {
 	fmt.Printf("Бонус изменён на 50 руб.: %.2f руб.\n", withBonus(total))
 	fmt.Println()
 
-	// Each call creates a closure with its own counter.
+	// Каждый вызов newCounter создаёт отдельную переменную count для своего счётчика.
 	newCounter := func() func() int {
 		count := 0
 
